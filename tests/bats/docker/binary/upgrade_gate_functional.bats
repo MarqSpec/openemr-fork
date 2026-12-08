@@ -1,4 +1,4 @@
-# BATS: binary openemr.sh upgrade gate — a new image on an old sites/ volume (#153)
+# BATS: binary openemr.sh upgrade gate — a new image on an old sites/ volume
 
 load '../test_helper/bats-support/load'
 load '../test_helper/bats-assert/load'
@@ -59,6 +59,53 @@ setup() {
     refute_output --partial "Upgrade detected"
     assert_equal "$(cat "$UPGRADE_RAN")" ""
     assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
+}
+
+@test "binary upgrade gate: each fsupgrade's own start version maps to the marker just below it" {
+    local n prior
+    source "$UPGRADE_LIB"
+    for (( n = 1; n <= IMAGE_VERSION; n++ )); do
+        prior=$(sed -n 's/^priorOpenemrVersion="\(.*\)"$/\1/p' "$(get_script_dir binary)/upgrade/fsupgrade-${n}.sh")
+        assert_equal "$(data_version_marker "$prior")" "$(( n - 1 ))"
+    done
+    assert_equal "$(data_version_marker 99.0.0)" "$IMAGE_VERSION"
+    assert_equal "$(data_version_marker 0.0.1)" "0"
+    run data_version_marker "not-a-version"
+    assert_failure
+}
+
+@test "binary upgrade gate: a web-installer site swapped to a newer image before its next boot runs the fsupgrades above its own version" {
+    local old=$(( IMAGE_VERSION - 2 )) prior
+    # The site's database holds the version the image at marker ${old} installed:
+    # the version fsupgrade-$(( old + 1 )) starts from.
+    prior=$(sed -n 's/^priorOpenemrVersion="\(.*\)"$/\1/p' "$(get_script_dir binary)/upgrade/fsupgrade-$(( old + 1 )).sh")
+    SITE_DATA_VERSION="$prior" run_upgrade_gate 1
+    assert_success
+    assert_output --partial "Version marker created for a manually set-up site on OpenEMR ${prior}: ${old}"
+    assert_output --partial "Upgrade detected: ${old} -> ${IMAGE_VERSION}"
+    assert_output --partial "GATE_PASSED"
+    assert_equal "$(cat "$UPGRADE_RAN")" "$(seq $(( old + 1 )) "$IMAGE_VERSION")"
+    assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
+}
+
+@test "binary upgrade gate: a web-installer site whose database cannot be read gets no marker, runs nothing, and boots on" {
+    SITE_DATA_VERSION=unreadable run_upgrade_gate 1
+    assert_success
+    assert_output --partial "no version marker recorded, retrying on the next boot"
+    assert_output --partial "GATE_PASSED"
+    assert_equal "$(cat "$UPGRADE_RAN")" ""
+    [[ ! -e "$SITES_MARKER" ]]
+}
+
+@test "binary upgrade gate: site_data_version fails quietly when the site's database cannot be reached" {
+    command -v php >/dev/null || skip "php is not installed"
+    local sqlconf="${BATS_TEST_TMPDIR}/sqlconf.php"
+    printf '%s\n' '<?php' '$host = "127.0.0.1";' '$port = "1";' '$login = "openemr";' '$pass = "x";' '$dbase = "openemr";' > "$sqlconf"
+    extract_bash_function "$(get_script_dir binary)/openemr.sh" site_data_version | sed 's|/usr/local/bin/php -r|php -r|' > "${BATS_TEST_TMPDIR}/site.bash"
+    # shellcheck disable=SC2016  # expanded by the inner bash, not here
+    run bash -c 'set -euo pipefail; SQLCONF_FILE="$1"; source "$2"; site_data_version' _ "$sqlconf" "${BATS_TEST_TMPDIR}/site.bash"
+    assert_failure
+    assert_output ""
 }
 
 @test "binary upgrade gate: a sites marker of 0 runs every fsupgrade without tripping set -e" {
@@ -122,13 +169,130 @@ setup() {
     assert_equal "$(cat "$UPGRADE_RAN")" ""
 }
 
-@test "binary swarm: a completed site with no sites marker stays a follower" {
+@test "binary swarm: a completed web-installer site with no sites marker elects a leader that records one" {
+    touch "$COMPLETED"
+    run bash "$SWARM_BOOT"
+    assert_success
+    assert_output --partial "This instance is the docker-leader (AUTHORITY=yes)"
+    assert_output --partial "Version marker created for a manually set-up site on OpenEMR 99.0.0: ${IMAGE_VERSION}"
+    assert_output --partial "BOOTED AUTHORITY=yes HEARTBEAT=none"
+    assert_equal "$(cat "$UPGRADE_RAN")" ""
+    assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
+    [[ ! -e "$LEADER" ]]
+    run bash "$SWARM_BOOT"
+    assert_success
+    assert_output --partial "Setup already complete, this instance is a follower (AUTHORITY=no)"
+    assert_output --partial "BOOTED AUTHORITY=no"
+}
+
+@test "binary swarm: a web-installer site that got its marker then upgrades with a new image" {
+    local old=$(( IMAGE_VERSION - 2 ))
+    touch "$COMPLETED"
+    printf '%s' "$old" > "${FAKE_ROOT}/docker-version"
+    printf '%s' "$old" > "${FAKE_OE_ROOT}/docker-version"
+    run bash "$SWARM_BOOT"
+    assert_success
+    assert_equal "$(cat "$SITES_MARKER")" "$old"
+    printf '%s' "$IMAGE_VERSION" > "${FAKE_ROOT}/docker-version"
+    printf '%s' "$IMAGE_VERSION" > "${FAKE_OE_ROOT}/docker-version"
+    run bash "$SWARM_BOOT"
+    assert_success
+    assert_output --partial "Upgrade detected: ${old} -> ${IMAGE_VERSION}"
+    assert_equal "$(cat "$UPGRADE_RAN")" "$(seq $(( old + 1 )) "$IMAGE_VERSION")"
+    assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
+}
+
+@test "binary swarm: replicas on a web-installer site record its marker, then upgrade it, exactly once each" {
+    local old=$(( IMAGE_VERSION - 2 )) statuses
+    touch "$COMPLETED"
+    printf '%s' "$old" > "${FAKE_ROOT}/docker-version"
+    printf '%s' "$old" > "${FAKE_OE_ROOT}/docker-version"
+    # Recording the marker is quick, so a replica that starts late can still win
+    # an election after the work is done; check_upgrade then finds nothing to do.
+    statuses="$(run_replicas 8 | sort -u)"
+    assert_equal "$statuses" "0"
+    assert_equal "$(grep -l 'Version marker created' "$REPLICA_LOGS"/*.log | wc -l)" "1"
+    assert_equal "$(cat "$SITES_MARKER")" "$old"
+    assert_equal "$(cat "$UPGRADE_RAN")" ""
+    printf '%s' "$IMAGE_VERSION" > "${FAKE_ROOT}/docker-version"
+    printf '%s' "$IMAGE_VERSION" > "${FAKE_OE_ROOT}/docker-version"
+    statuses="$(run_replicas 8 | sort -u)"
+    assert_equal "$statuses" "0"
+    assert_equal "$(grep -l 'BOOTED AUTHORITY=yes' "$REPLICA_LOGS"/*.log | wc -l)" "1"
+    assert_equal "$(cat "$UPGRADE_RAN")" "$(seq $(( old + 1 )) "$IMAGE_VERSION")"
+    assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
+}
+
+@test "binary swarm: a completed site the web installer has not configured yet stays a follower" {
+    touch "$COMPLETED"
+    SWARM_CONFIGURED=0 run bash "$SWARM_BOOT"
+    assert_success
+    assert_output --partial "Setup already complete, this instance is a follower (AUTHORITY=no)"
+    refute_output --partial "Waiting for docker-leader"
+    [[ ! -e "$SITES_MARKER" ]]
+    [[ ! -e "$LEADER" ]]
+}
+
+@test "binary swarm: a markerless site whose webroot has no code marker stays a follower and does not wait" {
+    rm -f "${FAKE_OE_ROOT}/docker-version"
     touch "$COMPLETED"
     run bash "$SWARM_BOOT"
     assert_success
     assert_output --partial "BOOTED AUTHORITY=no"
-    assert_equal "$(cat "$UPGRADE_RAN")" ""
+    refute_output --partial "Waiting for docker-leader"
     [[ ! -e "$SITES_MARKER" ]]
+}
+
+@test "binary swarm: a leader file whose stat gives no time reads as live, not as a crash or a takeover" {
+    # Deterministic stand-in for a file changing hands: it passes the -f check, then stat -c fails, and the BSD form
+    # stat -f would print a file-system report for the new file, not its time.
+    touch "$LEADER"
+    run bash -c '
+        set -euo pipefail
+        OE_ROOT="$1"
+        source "$2"
+        stat() { [[ "$1" == -c ]] && return 1; printf "  File: \"%s\"\n" "${@: -1}"; }
+        if is_leader_stale; then echo STALE; else echo LIVE; fi
+    ' _ "$FAKE_OE_ROOT" "$SWARM_LIB"
+    assert_success
+    assert_output "LIVE"
+}
+
+@test "binary swarm: a takeover never deletes a leader file that changes hands during its check" {
+    echo 12345 > "$LEADER"
+    run bash -c '
+        set -euo pipefail
+        OE_ROOT="$1"
+        source "$2"
+        AUTHORITY=
+        stat() { [[ "$1" == -c ]] && return 1; printf "  File: \"%s\"\n" "${@: -1}"; }
+        sleep() { :; }
+        try_become_leader
+        echo "AUTHORITY=${AUTHORITY}"
+    ' _ "$FAKE_OE_ROOT" "$SWARM_LIB"
+    assert_success
+    assert_output --partial "AUTHORITY=no"
+    refute_output --partial "stale"
+    assert_equal "$(cat "$LEADER")" "12345"
+}
+
+@test "binary swarm: a follower waits while a web-installer site's marker is pending, and not once it is recorded" {
+    touch "$COMPLETED"
+    local script='
+        set -euo pipefail
+        OE_ROOT="$1"
+        source "$2"
+        source "$3"
+        is_configured() { echo 1; }
+        if swarm_wait; then echo WAIT; else echo GO; fi
+    '
+    run bash -c "$script" _ "$FAKE_OE_ROOT" "$UPGRADE_LIB" "$SWARM_LIB"
+    assert_success
+    assert_output "WAIT"
+    printf '%s' "$IMAGE_VERSION" > "$SITES_MARKER"
+    run bash -c "$script" _ "$FAKE_OE_ROOT" "$UPGRADE_LIB" "$SWARM_LIB"
+    assert_success
+    assert_output "GO"
 }
 
 @test "binary swarm: first-time setup still elects a leader, and no leader file is not a takeover" {

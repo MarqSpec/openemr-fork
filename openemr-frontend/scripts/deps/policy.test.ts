@@ -237,7 +237,7 @@ describe('allowlistProblems', () => {
   });
 
   it('holds for the committed allow-list on the day of its latest review', () => {
-    // a separate change (a fixed date fails once an entry is reviewed later)
+    // A fixed date fails once an entry is reviewed later.
     const committed = auditAllowlist as AuditAllowlist;
     const latest = committed.advisories
       .map(a => a.reviewed)

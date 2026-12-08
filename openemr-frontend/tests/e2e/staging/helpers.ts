@@ -1,7 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 
 // Shared staging-tier helpers. Real OpenEMR login — no stubs.
-// reference: CONVENTIONS.md, a separate change
+// reference: CONVENTIONS.md
 
 export const STAGING_BASE_URL = process.env.STAGING_BASE_URL;
 export const STAGING_USER = process.env.STAGING_OPENEMR_USER;

@@ -338,6 +338,11 @@ container's log shows `Upgrade detected: <old> -> <new>` and `OpenEMR upgrade co
 - If an upgrade fails, the container exits and the volume stays on the old version. Once the lock has gone
   `LEADER_TIMEOUT` (default 300 seconds) without a heartbeat, a waiting or restarted replica takes over and runs every
   script above that version again.
+- A site set up through the web installer (`MANUAL_SETUP=yes`, or no `MYSQL_ROOT_PASS`) has no version marker on the
+  volume, because only auto-configure writes one. The first boot after setup elects one replica to record it from the
+  OpenEMR version in the site's database, and its log shows `Version marker created for a manually set-up site on
+  OpenEMR <version>: <n>`. If that boot is already on a newer image, it then runs the `fsupgrade` steps above that
+  version. If the database cannot be read, the log warns that no marker was recorded and the next boot tries again.
 - Nothing stops replicas of the old image while this runs. If they cannot run on the new schema, scale OpenEMR to one
   replica for the deploy.
 

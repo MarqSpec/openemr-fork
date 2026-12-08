@@ -21,8 +21,8 @@ import {PrivacyCover, usePrivacyCover} from './PrivacyCover';
 import {submitSignOut, type SignOutOptions} from './sign_out';
 
 // reference: REQUIREMENTS.md FR-AUTH-3, FR-AUTH-4, FR-AUTH-5, FR-UI-3, FR-UI-4, FR-APP-1 · INTERFACES.md
-// API-42, API-48 · a separate change (note 85517) · a separate change (note 87776: back/forward cache) · a separate change (note 87130) · FR-PWA-4,
-// a separate change (offline) · a separate change (runtime config)
+// API-42, API-48
+// FR-PWA-4
 
 /**
  * What the app knows about the session; the shell draws the sign-in screen for everything but `signed-in`, which

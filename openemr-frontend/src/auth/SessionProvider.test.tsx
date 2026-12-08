@@ -10,8 +10,8 @@ import {patient, TEST_PATIENT_ID} from '../test/fhir_fixtures';
 import {server} from '../test/msw_server';
 import {SessionProvider, useSession} from './SessionProvider';
 
-// reference: REQUIREMENTS.md FR-AUTH-3, FR-AUTH-5, FR-UI-3, FR-UI-4 · INTERFACES.md API-42, API-48 ·
-// a separate change (note 85517), a separate change (note 87776: bfcache), a separate change (note 87130), a separate change
+// reference: REQUIREMENTS.md FR-AUTH-3, FR-AUTH-5, FR-UI-3, FR-UI-4
+// INTERFACES.md API-42, API-48
 
 const SESSION_URL = '/bff/session';
 const CONFIG_URL = '/bff/config';

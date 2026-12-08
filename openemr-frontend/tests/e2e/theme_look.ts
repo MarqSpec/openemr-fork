@@ -2,7 +2,7 @@ import {expect, type Page} from '@playwright/test';
 
 import {DARK_TOKENS, LIGHT_TOKENS} from '../../src/theme/tokens';
 
-// reference: REQUIREMENTS.md FR-UI-2, a separate change — a theme is checked by what the user sees, not by the root's
+// reference: REQUIREMENTS.md FR-UI-2. A theme is checked by what the user sees, not by the root's
 // data-theme attribute (CONVENTIONS.md: roles and accessible names only, no DOM structure).
 
 /** `#rrggbb` → the `rgb(r, g, b)` form `getComputedStyle` reports. */

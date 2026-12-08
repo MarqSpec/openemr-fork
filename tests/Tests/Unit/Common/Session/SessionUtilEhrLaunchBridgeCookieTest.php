@@ -3,7 +3,7 @@
 /**
  * SessionUtilEhrLaunchBridgeCookieTest - Tests for the EHR-launch bridge
  * cookie helpers used to recover the core session across a cross-site OAuth
- * redirect (see agent-forge issue #21 / SessionUtil::setEhrLaunchBridgeCookie()).
+ * redirect (see SessionUtil::setEhrLaunchBridgeCookie()).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

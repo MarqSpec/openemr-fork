@@ -268,7 +268,7 @@ COPY upgrade/docker-version \
 # The same file also marks the version of the code in the webroot. openemr.sh's
 # check_upgrade runs the fsupgrade scripts only when this matches
 # /root/docker-version, so it has to come with the image: a container started
-# from a new image on an old sites/ volume would otherwise never upgrade (#153).
+# from a new image on an old sites/ volume would otherwise never upgrade.
 COPY upgrade/docker-version /var/www/localhost/htdocs/openemr/docker-version
 
 # Set upgrade scripts as executable (read and execute for owner only)

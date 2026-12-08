@@ -282,8 +282,9 @@ const serverError = () =>
   HttpResponse.json(operationOutcome('exception'), {status: 500});
 
 // A caveat about the items must be on screen exactly when the items (or the empty wording) are: never beside a
-// loading body or a failure, never missing beside rows. A separate change asked whether a failed refresh leaves stale rows
-// on screen without it; CardItems' rule is that the failure replaces the rows, and `showsItems` is that rule.
+// loading body or a failure, never missing beside rows. The question was whether a failed refresh leaves
+// stale rows on screen without it; CardItems' rule is that the failure replaces the rows, and `showsItems` is that
+// rule.
 describe('given a card whose caveat follows its items (showsItems)', () => {
   it('when the read answers with items or with none, then the caveat is shown with them', async () => {
     answer(ALLERGIES, () => HttpResponse.json(searchBundle([allergy()])));

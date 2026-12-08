@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 import pkg from '../../package.json';
 import {APP_VERSION, formatAppVersion} from './version';
 
-// reference: REQUIREMENTS.md FR-UI-3 (app version) · REQUIREMENTS.md W-1, W-9 · a separate change (note 87776)
+// reference: REQUIREMENTS.md FR-UI-3 (app version) · REQUIREMENTS.md W-1, W-9
 
 describe('given the version the build injects', () => {
   it('when there is no commit, then it is the package version with a "v"', () => {

@@ -204,12 +204,13 @@ is_configured() {
 # one container performs the initial setup or an upgrade to avoid conflicts.
 
 # Returns whether we should wait for the leader to finish.
-# Returns 0 (wait) if setup is not complete or this image's upgrade has not
-# reached the site, 1 (don't wait) otherwise.
+# Returns 0 (wait) if setup is not complete, this image's upgrade has not
+# reached the site, or a web-installer site still has no version marker;
+# 1 (don't wait) otherwise.
 # Setup is complete if the file exists.
 swarm_wait() {
     # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
-    [[ ! -f "${OE_ROOT}/sites/docker-completed" ]] || upgrade_pending
+    [[ ! -f "${OE_ROOT}/sites/docker-completed" ]] || upgrade_pending || marker_pending
 }
 
 # Checks if the current leader container has stopped responding (become stale).
@@ -226,8 +227,16 @@ is_leader_stale() {
     local -i leader_timeout="${LEADER_TIMEOUT:-300}"  # Default: 5 minutes
     local -i now
     now=$(date +%s)
-    local -i leader_mtime
-    leader_mtime=$(stat -c %Y "${leader_file}" 2>/dev/null || stat -f %m "${leader_file}" 2>/dev/null || echo 0)
+    # The file can change hands between the check above and this stat: the old
+    # leader removes it and another replica creates a new one. A stat that fails
+    # or gives no time then reads as fresh, so no takeover deletes a file that may
+    # be new and the noclobber create decides instead. Only stat -c: the
+    # images are Alpine, and BusyBox and GNU stat read the BSD form -f as "file
+    # system", which prints a report for a file that exists, not its time.
+    local mtime
+    mtime=$(stat -c %Y "${leader_file}" 2>/dev/null) || mtime="${now}"
+    [[ "${mtime}" =~ ^[0-9]+$ ]] || mtime="${now}"
+    local -i leader_mtime="${mtime}"
     local -i age=$((now - leader_mtime))
 
     # Leader is stale if file is older than timeout
@@ -240,9 +249,10 @@ try_become_leader() {
     local leader_file="${OE_ROOT}/sites/docker-leader"
 
     # If setup is already complete, nobody needs to be leader, unless this
-    # image brings an upgrade: the election then picks the one that runs it (#196)
+    # image brings an upgrade or a web-installer site needs its version
+    # marker: the election then picks the one that runs check_upgrade
     # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
-    if [[ -f "${OE_ROOT}/sites/docker-completed" ]] && ! upgrade_pending; then
+    if [[ -f "${OE_ROOT}/sites/docker-completed" ]] && ! upgrade_pending && ! marker_pending; then
         AUTHORITY=no
         echo "Setup already complete, this instance is a follower (AUTHORITY=no)"
         return 0
@@ -366,7 +376,7 @@ handle_swarm_mode() {
         fi
 
         # This image's code must not start on the old schema. The exit leaves
-        # the retry to the next boot, which waits or takes over again (#196).
+        # the retry to the next boot, which waits or takes over again.
         # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
         if [[ "${AUTHORITY}" != "yes" ]] && upgrade_pending; then
             echo "Error: the upgrade to this image did not finish within ${max_wait_time}s" >&2
@@ -536,7 +546,8 @@ configure_redis_sessions() {
 # ============================================================================
 
 # Returns 0 when this image's code is newer than the site data. A site with no
-# sites marker has no version to upgrade from; check_upgrade records one for it.
+# sites marker has no version to upgrade from; check_upgrade records one for it
+# on a boot that holds AUTHORITY (see marker_pending).
 upgrade_pending() {
     [[ -f "${OE_ROOT}/sites/default/docker-version" ]] || return 1
 
@@ -557,10 +568,69 @@ upgrade_pending() {
     #   ${OE_ROOT}/sites/default/docker-version  the site data (first install and
     #                                            run_upgrade; on the sites/ volume)
     # Upgrade when the code is this image's code and the site data is older. A
-    # new image on an old sites/ volume is the image-swap case (#153); an old
+    # new image on an old sites/ volume is the image-swap case; an old
     # code marker means old code, which the new fsupgrade scripts must not touch.
     [[ "${docker_version_root}" = "${docker_version_code}" ]] &&
        [[ "${docker_version_root}" -gt "${docker_version_sites}" ]]
+}
+
+# Returns 0 when check_upgrade would record a sites marker: the site is
+# configured, has none, and the webroot carries a code marker to record. Only
+# auto-configure and run_upgrade write the marker, so a site set up through the
+# web installer has none. Under SWARM_MODE=yes, once docker-completed exists, a
+# boot holds AUTHORITY only if this or upgrade_pending says there is work, so
+# without it such a site would never get a marker and never upgrade.
+marker_pending() {
+    [[ ! -f "${OE_ROOT}/sites/default/docker-version" ]] || return 1
+    local -i docker_version_code=0
+    [[ -f "${OE_ROOT}/docker-version" ]] && docker_version_code=$(cat "${OE_ROOT}/docker-version" 2>/dev/null || echo 0)
+    (( docker_version_code > 0 )) || return 1
+    local configured
+    configured=$(is_configured)
+    [[ "${configured}" = "1" ]]
+}
+
+# Prints the OpenEMR version the site's database holds (the version table,
+# as X.Y.Z), using the site's own sqlconf.php credentials; a site set up
+# through the web installer may have no MYSQL_ROOT_PASS. Returns 1, printing
+# nothing, when the database cannot be read.
+site_data_version() {
+    # shellcheck disable=SC2016  # PHP variables, not shell ones
+    php -r '
+        require $argv[1];
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $db = @mysqli_connect($host, $login, $pass, $dbase, (int) $port);
+        if (!$db) {
+            exit(1);
+        }
+        $result = mysqli_query($db, "SELECT v_major, v_minor, v_patch FROM version LIMIT 1");
+        $row = $result ? mysqli_fetch_row($result) : null;
+        if (!$row) {
+            exit(1);
+        }
+        echo implode(".", $row);
+    ' "${SQLCONF_FILE}" 2>/dev/null
+}
+
+# Prints the sites marker for site data on OpenEMR <version> (X.Y.Z): the
+# number of fsupgrade scripts that start from an older version. Each
+# fsupgrade-N.sh upgrades from its priorOpenemrVersion, so a site on a newer
+# version has no use for it, and one on that version or older needs it.
+# Returns 1 for a version that is not X.Y.Z.
+data_version_marker() {
+    [[ "$1" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || return 1
+    local -i data=$(( 10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]} ))
+    local -i marker=0
+    local script prior
+    for script in /root/fsupgrade-*.sh; do
+        [[ -f "${script}" ]] || continue
+        prior=$(sed -n 's/^priorOpenemrVersion="\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' "${script}")
+        [[ "${prior}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || continue
+        if (( 10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]} < data )); then
+            marker=$(( marker + 1 ))
+        fi
+    done
+    echo "${marker}"
 }
 
 # Checks if OpenEMR needs to be upgraded to a newer version.
@@ -595,14 +665,29 @@ check_upgrade() {
 
     # A configured site with no sites marker was set up through the web
     # installer (MANUAL_SETUP, or no MYSQL_ROOT_PASS): only auto-configure
-    # writes the marker. Its schema is whatever that code installed, so record
-    # the code's version rather than replaying every fsupgrade from 0.
+    # writes the marker. Its schema is whatever code ran the installer, which
+    # need not be this image's: an image swap can come before the boot that
+    # would have recorded it. So record the version its database holds,
+    # then upgrade from there like any other site. A database that cannot be
+    # read leaves no marker, so the next boot tries again.
     if [[ ! -f "${OE_ROOT}/sites/default/docker-version" ]]; then
-        if [[ "${docker_version_code}" -gt 0 ]]; then
-            echo -n "${docker_version_code}" > "${OE_ROOT}/sites/default/docker-version"
-            echo "Version marker created for a manually set-up site: ${docker_version_code}"
+        [[ "${docker_version_code}" -gt 0 ]] || return 0
+        local data_version
+        # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
+        if ! data_version=$(site_data_version) || [[ -z "${data_version}" ]]; then
+            echo "Warning: cannot read the database version of a manually set-up site; no version marker recorded, retrying on the next boot" >&2
+            return 0
         fi
-        return 0
+        local data_marker
+        # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
+        if ! data_marker=$(data_version_marker "${data_version}"); then
+            echo "Warning: unexpected database version '${data_version}' on a manually set-up site; no version marker recorded" >&2
+            return 0
+        fi
+        (( data_marker <= docker_version_code )) || data_marker="${docker_version_code}"
+        echo -n "${data_marker}" > "${OE_ROOT}/sites/default/docker-version"
+        echo "Version marker created for a manually set-up site on OpenEMR ${data_version}: ${data_marker}"
+        docker_version_sites="${data_marker}"
     fi
 
     # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
@@ -965,8 +1050,8 @@ fi
 [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
 log_timing "7-GlobalSettings"
 
-# Step 7b: AgentForge synthetic seed, on every boot with AUTHORITY, and only where declared
-# (agent-forge a separate change). Under SWARM_MODE=yes that is first-time setup and the boot that upgrades;
+# Step 7b: AgentForge synthetic seed, on every boot with AUTHORITY, and only where declared.
+# Under SWARM_MODE=yes that is first-time setup and the boot that upgrades;
 # every other boot is a follower.
 # A reseeded database - a fresh install, a reset volume - lost the demo cohort and the QA system
 # client, and both came back only by hand, so the ids an environment's integration suite held

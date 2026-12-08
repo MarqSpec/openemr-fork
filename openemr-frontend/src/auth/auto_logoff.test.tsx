@@ -11,7 +11,7 @@ import {SessionProvider, useSession} from './SessionProvider';
 
 // Automatic logoff (W-6) and the privacy screen (W-7), on fake timers.
 // reference: REQUIREMENTS.md FR-AUTH-4, FR-UI-4, NFR-SEC-3 · INTERFACES.md API-42, API-44, API-46,
-// API-48 · REQUIREMENTS.md W-6, W-7 · a separate change (note 87130), a separate change
+// API-48 · REQUIREMENTS.md W-6, W-7
 
 const SESSION_URL = '/bff/session';
 const CONFIG_URL = '/bff/config';

@@ -20,7 +20,7 @@ import {PrescriptionsCard} from './PrescriptionsCard';
 
 // reference: REQUIREMENTS.md FR-CARD-RX-1, FR-CARD-3, FR-CARD-4, FR-AUTH-5 ·
 // INTERFACES.md API-16, API-18 · REQUIREMENTS.md SCR-DASH-RX · REQUIREMENTS.md BUG-10, BUG-13, BUG-48 ·
-// a separate change (and the maintainer rulings)
+// the maintainer rulings
 
 const MEDICATION_REQUEST = '/bff/fhir/MedicationRequest';
 const PRACTITIONER = '/bff/fhir/Practitioner/:id';

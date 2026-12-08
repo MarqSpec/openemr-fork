@@ -886,8 +886,11 @@ EOF
 
     # Check that leader has authority (check logs for "docker-leader" or check if it created the completion marker)
     # The leader should have created the docker-completed marker
-    local leader_authority
-    if docker logs "${leader_name}" 2>&1 | grep -q "docker-leader\|AUTHORITY=yes\|this instance is the leader"; then
+    # A here-string, not `docker logs | grep -q`: grep -q exits on the first
+    # match, docker logs takes SIGPIPE, and pipefail turns a match into a miss.
+    local leader_authority leader_logs
+    leader_logs=$(docker logs "${leader_name}" 2>&1 || echo "")
+    if grep -q "docker-leader\|AUTHORITY=yes\|this instance is the leader" <<< "${leader_logs}"; then
         leader_authority="1"
     elif [[ "${completed_marker}" = "1" ]]; then
         # If completion marker exists, leader must have had authority
@@ -1163,9 +1166,12 @@ EOF
         return 0
     fi
 
-    # Check if XDebug is configured
-    local xdebug_configured
-    xdebug_configured=$(docker exec "${container_name}" php -m 2>/dev/null | grep -q xdebug && echo "1" || echo "0")
+    # Check if XDebug is configured. A here-string, not `php -m | grep -q`:
+    # grep -q exits on the first match, php takes SIGPIPE on the modules
+    # still to print, and pipefail turns a match into "XDebug configured: 0".
+    local xdebug_configured php_modules
+    php_modules=$(docker exec "${container_name}" php -m 2>/dev/null || echo "")
+    xdebug_configured=$(grep -q xdebug <<< "${php_modules}" && echo "1" || echo "0")
 
     # Check if opcache is disabled (XDebug and opcache are incompatible) - use correct php.ini path
     local php_ini_path
@@ -1426,7 +1432,7 @@ EOF
 
     # The code marker must come from the image, not from this container's first
     # install: the recreate below drops the container's writable layer, and only
-    # the image's copy survives it (#153). Never write it by hand here.
+    # the image's copy survives it. Never write it by hand here.
     local code_version
     code_version=$(docker exec "${container_name}" cat /var/www/localhost/htdocs/openemr/docker-version 2>/dev/null || echo "0")
     log_info "Code version (from /var/www/localhost/htdocs/openemr/docker-version): ${code_version}"
@@ -1456,7 +1462,7 @@ EOF
     # Step 3: Swap the image -- a new container from the image on the same
     # sites/ volume. A restart would keep the old container's writable layer,
     # and with it anything the first install wrote outside sites/, which an
-    # image swap does not (#153). The new container's logs hold only this boot.
+    # image swap does not. The new container's logs hold only this boot.
     log_info "Step 3: Recreating the openemr container on the same sites/ volume..."
     cd "${test_dir}"
     # shellcheck disable=SC2310  # A failed recreate is caught by wait_for_healthy below

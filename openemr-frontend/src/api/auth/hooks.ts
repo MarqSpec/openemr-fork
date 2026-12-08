@@ -5,7 +5,7 @@ import {keepSessionAlive} from './keep_alive';
 import {authKeys} from './query_keys';
 import {readSession} from './session';
 
-// reference: INTERFACES.md API-42, API-46 · a separate change (note 87130), a separate change
+// reference: INTERFACES.md API-42, API-46
 
 /**
  * API-42, read once when the app starts and never again in the background: no polling, no refetch on focus,

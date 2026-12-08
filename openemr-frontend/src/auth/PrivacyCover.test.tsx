@@ -5,7 +5,7 @@ import {describe, expect, it} from 'vitest';
 import {createAppTheme} from '../theme/theme';
 import {PrivacyCover} from './PrivacyCover';
 
-// reference: REQUIREMENTS.md FR-UI-4 · REQUIREMENTS.md W-7 · a separate change (merge of !130 and !131)
+// reference: REQUIREMENTS.md FR-UI-4 · REQUIREMENTS.md W-7
 
 describe('given the privacy cover (W-7)', () => {
   it.each(['light', 'dark'] as const)(

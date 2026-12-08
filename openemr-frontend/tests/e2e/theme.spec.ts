@@ -3,7 +3,7 @@ import {expect, test, type Page} from '@playwright/test';
 import {stubSignedOut} from './bff_stubs';
 import {expectDrawnIn} from './theme_look';
 
-// reference: REQUIREMENTS.md FR-UI-2 (Light · Dark · Match device, remembered on this device), NFR-A11Y-2, a separate change
+// reference: REQUIREMENTS.md FR-UI-2 (Light · Dark · Match device, remembered on this device), NFR-A11Y-2
 
 async function chooseTheme(page: Page, label: string): Promise<void> {
   await page.getByRole('banner').getByRole('button', {name: 'Theme'}).click();

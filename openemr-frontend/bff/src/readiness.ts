@@ -65,7 +65,7 @@ export interface ReadinessProbe {
 /**
  * {@link checkReadiness}, with its answer reused for {@link READY_CACHE_MS} and concurrent probes sharing one call,
  * so a probe storm reaches OpenEMR at most once per window. A failure is cached as well: that is when OpenEMR can
- * least afford the load. A separate change, INTERFACES.md API-45
+ * least afford the load. reference: INTERFACES.md API-45
  */
 export function createReadinessProbe(
   smartDiscoveryUrl: string,

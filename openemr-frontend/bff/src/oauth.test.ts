@@ -10,7 +10,7 @@ import {describe, expect, it} from 'vitest';
 
 import {SignInError, verifyIdToken} from './oauth.js';
 
-// reference: INTERFACES.md API-41 · a separate change (!110 review: pin RS256 on its own)
+// reference: INTERFACES.md API-41 · pin RS256 on its own
 
 const ISSUER = 'https://example.test/oauth2/default';
 const CLIENT_ID = 'synthetic-client';
