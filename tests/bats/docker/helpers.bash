@@ -124,7 +124,7 @@ run_with_stubbed_path() {
 # Lays out, under BATS_TEST_TMPDIR, what an image's Dockerfile puts on disk for
 # openemr.sh's upgrade gate: /root/docker-version, a stub for each
 # fsupgrade-N.sh (it appends N to UPGRADE_RAN), and the webroot code marker only
-# if the Dockerfile copies one there (#153). Extracts the real upgrade functions
+# if the Dockerfile copies one there. Extracts the real upgrade functions
 # into UPGRADE_LIB with /root/ pointed at the fake one, and the swarm election
 # into SWARM_LIB.
 # Sets IMAGE_VERSION, FAKE_ROOT, FAKE_OE_ROOT, UPGRADE_RAN, UPGRADE_LIB and SWARM_LIB.
@@ -145,7 +145,7 @@ upgrade_gate_setup() {
         n="${script##*/fsupgrade-}"
         n="${n%.sh}"
         # Each stand-in keeps its script's priorOpenemrVersion line, which
-        # data_version_marker reads (#156), and records that it ran.
+        # data_version_marker reads, and records that it ran.
         { grep -m1 '^priorOpenemrVersion=' "$script" || true
           printf 'echo %s >> "%s"\n' "$n" "$UPGRADE_RAN"
         } > "${FAKE_ROOT}/fsupgrade-${n}.sh"

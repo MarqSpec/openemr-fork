@@ -1,4 +1,4 @@
-# BATS: release fsupgrade scripts start the SQL upgrade from their priorOpenemrVersion (#155)
+# BATS: release fsupgrade scripts start the SQL upgrade from their priorOpenemrVersion
 #
 # Each fsupgrade runs sql_upgrade.php from the version before it. It used to
 # set that version with a sed on sql_upgrade.php's source; when the line it

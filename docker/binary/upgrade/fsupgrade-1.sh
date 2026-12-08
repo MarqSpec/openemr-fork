@@ -53,7 +53,7 @@ for dirdata in /var/www/localhost/htdocs/openemr/sites/*/; do
     } > /var/www/localhost/htdocs/openemr/TEMPsql_upgrade.php
     # sql_upgrade.php takes its start version from --from in CLI mode. A sed on
     # its source stops matching when that line changes, and the upgrade then
-    # replays every SQL upgrade from the first version (#155).
+    # replays every SQL upgrade from the first version.
     # Drop privileges to apache: RootCliGuard (openemr#12267) refuses root for OpenEMR CLI scripts.
     su-exec apache php -f /var/www/localhost/htdocs/openemr/TEMPsql_upgrade.php -- --from="${priorOpenemrVersion}"
     rm -f /var/www/localhost/htdocs/openemr/TEMPsql_upgrade.php

@@ -1,4 +1,4 @@
-# BATS: release openemr.sh cleanup_setup_scripts — what RUN_DB_UPGRADE keeps (#197)
+# BATS: release openemr.sh cleanup_setup_scripts — what RUN_DB_UPGRADE keeps
 
 load '../test_helper/bats-support/load'
 load '../test_helper/bats-assert/load'

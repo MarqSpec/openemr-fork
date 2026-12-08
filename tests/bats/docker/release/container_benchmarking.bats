@@ -1,4 +1,4 @@
-# BATS: container_benchmarking/test_suite.sh — its output checks survive pipefail (#137, #157)
+# BATS: container_benchmarking/test_suite.sh — its output checks survive pipefail
 
 load '../test_helper/bats-support/load'
 load '../test_helper/bats-assert/load'
@@ -16,7 +16,7 @@ modules() {
     seq 1 2000
 }
 
-@test "a piped grep -q under pipefail reports a match as a miss, which is the #157 failure" {
+@test "a piped grep -q under pipefail reports a match as a miss, which is the failure this guards against" {
     export -f modules
     # shellcheck disable=SC2016  # expanded by the inner bash, not here
     run bash -c 'set -euo pipefail; modules | grep -q xdebug && echo 1 || echo 0'

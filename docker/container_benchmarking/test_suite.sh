@@ -1432,7 +1432,7 @@ EOF
 
     # The code marker must come from the image, not from this container's first
     # install: the recreate below drops the container's writable layer, and only
-    # the image's copy survives it (#153). Never write it by hand here.
+    # the image's copy survives it. Never write it by hand here.
     local code_version
     code_version=$(docker exec "${container_name}" cat /var/www/localhost/htdocs/openemr/docker-version 2>/dev/null || echo "0")
     log_info "Code version (from /var/www/localhost/htdocs/openemr/docker-version): ${code_version}"
@@ -1462,7 +1462,7 @@ EOF
     # Step 3: Swap the image -- a new container from the image on the same
     # sites/ volume. A restart would keep the old container's writable layer,
     # and with it anything the first install wrote outside sites/, which an
-    # image swap does not (#153). The new container's logs hold only this boot.
+    # image swap does not. The new container's logs hold only this boot.
     log_info "Step 3: Recreating the openemr container on the same sites/ volume..."
     cd "${test_dir}"
     # shellcheck disable=SC2310  # A failed recreate is caught by wait_for_healthy below

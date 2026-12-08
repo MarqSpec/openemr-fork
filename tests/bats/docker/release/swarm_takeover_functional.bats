@@ -1,4 +1,4 @@
-# BATS: release openemr.sh leader takeover — a failed rm of the stale leader's files (#205, #206)
+# BATS: release openemr.sh leader takeover — a failed rm of the stale leader's files
 
 load '../test_helper/bats-support/load'
 load '../test_helper/bats-assert/load'
@@ -22,11 +22,11 @@ setup() {
 takeover_boot() {
     TAKEOVER_BOOT="${BATS_TEST_TMPDIR}/takeover-boot.bash"
     awk -v stub="rm() { if [[ \"\$*\" == *docker-initiated* ]]; then $1; else command rm \"\$@\"; fi; }" '{ print } /^sleep\(\) / { print stub }' "$SWARM_BOOT" > "$TAKEOVER_BOOT"
-    # Without its anchor line the stub never goes in and every case here passes against the real rm (#221).
+    # Without its anchor line the stub never goes in and every case here passes against the real rm.
     grep -q '^rm() { if' "$TAKEOVER_BOOT" || { echo "takeover_boot: no sleep() line in SWARM_BOOT to put the rm stub after" >&2; return 1; }
 }
 
-@test "swarm takeover: an rm that fails after the files are gone still takes the lock and boots (#206)" {
+@test "swarm takeover: an rm that fails after the files are gone still takes the lock and boots" {
     takeover_boot 'command rm "$@"; return 1'
     run bash "$TAKEOVER_BOOT"
     assert_success
@@ -36,7 +36,7 @@ takeover_boot() {
     assert_file_exists "$COMPLETED"
 }
 
-@test "swarm takeover: an rm that fails and removes nothing leaves a follower that still boots (#206)" {
+@test "swarm takeover: an rm that fails and removes nothing leaves a follower that still boots" {
     takeover_boot 'return 1'
     # The stale file stays, so every takeover in the wait loop fails the same way; a short wait keeps the case quick.
     LEADER_WAIT_TIMEOUT=30 run bash "$TAKEOVER_BOOT"

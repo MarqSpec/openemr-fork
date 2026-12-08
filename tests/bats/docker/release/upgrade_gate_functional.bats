@@ -1,4 +1,4 @@
-# BATS: release openemr.sh upgrade gate — a new image on an old sites/ volume (#153)
+# BATS: release openemr.sh upgrade gate — a new image on an old sites/ volume
 
 load '../test_helper/bats-support/load'
 load '../test_helper/bats-assert/load'
@@ -61,7 +61,7 @@ setup() {
     assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
 }
 
-@test "upgrade gate: each fsupgrade's own start version maps to the marker just below it (#156)" {
+@test "upgrade gate: each fsupgrade's own start version maps to the marker just below it" {
     local n prior
     source "$UPGRADE_LIB"
     for (( n = 1; n <= IMAGE_VERSION; n++ )); do
@@ -74,7 +74,7 @@ setup() {
     assert_failure
 }
 
-@test "upgrade gate: a web-installer site swapped to a newer image before its next boot runs the fsupgrades above its own version (#156)" {
+@test "upgrade gate: a web-installer site swapped to a newer image before its next boot runs the fsupgrades above its own version" {
     local old=$(( IMAGE_VERSION - 2 )) prior
     # The site's database holds the version the image at marker ${old} installed:
     # the version fsupgrade-$(( old + 1 )) starts from.
@@ -88,7 +88,7 @@ setup() {
     assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
 }
 
-@test "upgrade gate: a web-installer site whose database cannot be read gets no marker, runs nothing, and boots on (#156)" {
+@test "upgrade gate: a web-installer site whose database cannot be read gets no marker, runs nothing, and boots on" {
     SITE_DATA_VERSION=unreadable run_upgrade_gate 1
     assert_success
     assert_output --partial "no version marker recorded, retrying on the next boot"
@@ -97,7 +97,7 @@ setup() {
     [[ ! -e "$SITES_MARKER" ]]
 }
 
-@test "upgrade gate: site_data_version fails quietly when the site's database cannot be reached (#156)" {
+@test "upgrade gate: site_data_version fails quietly when the site's database cannot be reached" {
     command -v php >/dev/null || skip "php is not installed"
     local sqlconf="${BATS_TEST_TMPDIR}/sqlconf.php"
     printf '%s\n' '<?php' '$host = "127.0.0.1";' '$port = "1";' '$login = "openemr";' '$pass = "x";' '$dbase = "openemr";' > "$sqlconf"
@@ -169,7 +169,7 @@ setup() {
     assert_equal "$(cat "$UPGRADE_RAN")" ""
 }
 
-@test "swarm: a completed web-installer site with no sites marker elects a leader that records one (#207)" {
+@test "swarm: a completed web-installer site with no sites marker elects a leader that records one" {
     touch "$COMPLETED"
     run bash "$SWARM_BOOT"
     assert_success
@@ -185,7 +185,7 @@ setup() {
     assert_output --partial "BOOTED AUTHORITY=no"
 }
 
-@test "swarm: a web-installer site that got its marker then upgrades with a new image (#207)" {
+@test "swarm: a web-installer site that got its marker then upgrades with a new image" {
     local old=$(( IMAGE_VERSION - 2 ))
     touch "$COMPLETED"
     printf '%s' "$old" > "${FAKE_ROOT}/docker-version"
@@ -202,7 +202,7 @@ setup() {
     assert_equal "$(cat "$SITES_MARKER")" "$IMAGE_VERSION"
 }
 
-@test "swarm: replicas on a web-installer site record its marker, then upgrade it, exactly once each (#207)" {
+@test "swarm: replicas on a web-installer site record its marker, then upgrade it, exactly once each" {
     local old=$(( IMAGE_VERSION - 2 )) statuses
     touch "$COMPLETED"
     printf '%s' "$old" > "${FAKE_ROOT}/docker-version"
@@ -243,7 +243,7 @@ setup() {
     [[ ! -e "$SITES_MARKER" ]]
 }
 
-@test "swarm: a leader file whose stat gives no time reads as live, not as a crash or a takeover (#223)" {
+@test "swarm: a leader file whose stat gives no time reads as live, not as a crash or a takeover" {
     # Deterministic stand-in for a file changing hands: it passes the -f check, then stat -c fails, and the BSD form
     # stat -f would print a file-system report for the new file, not its time.
     touch "$LEADER"
@@ -258,7 +258,7 @@ setup() {
     assert_output "LIVE"
 }
 
-@test "swarm: a takeover never deletes a leader file that changes hands during its check (#223)" {
+@test "swarm: a takeover never deletes a leader file that changes hands during its check" {
     echo 12345 > "$LEADER"
     run bash -c '
         set -euo pipefail
@@ -276,7 +276,7 @@ setup() {
     assert_equal "$(cat "$LEADER")" "12345"
 }
 
-@test "swarm: a follower waits while a web-installer site's marker is pending, and not once it is recorded (#223)" {
+@test "swarm: a follower waits while a web-installer site's marker is pending, and not once it is recorded" {
     touch "$COMPLETED"
     local script='
         set -euo pipefail

@@ -68,7 +68,7 @@ class AgentForgeGlobalConfigTest extends TestCase
 
     public function testGetAgendaLaunchUriIsIndependentOfLaunchUri(): void
     {
-        // The whole point of the split (issue #32): a set single-patient Launch
+        // The whole point of the split: a set single-patient Launch
         // URI must NOT leak into the agenda launch URI - that shared value is
         // exactly what sent the per-patient button to the roster endpoint.
         $GLOBALS[AgentForgeGlobalConfig::LAUNCH_URI] = 'https://db.example.com/agentforge/launch';

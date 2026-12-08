@@ -157,7 +157,7 @@ teardown() {
     [[ $output == *"noop"* ]]
 }
 
-@test "is_leader_stale reads a leader file whose stat gives no time as live, not as a crash (#223)" {
+@test "is_leader_stale reads a leader file whose stat gives no time as live, not as a crash" {
     # Deterministic stand-in for a file changing hands: it passes the -f check, then stat -c fails, and the BSD form
     # stat -f would print a file-system report for the new file, not its time.
     run bash -c '

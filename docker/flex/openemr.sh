@@ -475,7 +475,7 @@ is_leader_stale() {
     # The file can change hands between the check above and this stat: the old
     # leader removes it and another replica creates a new one. A stat that fails
     # or gives no time then reads as fresh, so no takeover deletes a file that may
-    # be new and the noclobber create decides instead (#223). Only stat -c: the
+    # be new and the noclobber create decides instead. Only stat -c: the
     # images are Alpine, and BusyBox and GNU stat read the BSD form -f as "file
     # system", which prints a report for a file that exists, not its time.
     local mtime
