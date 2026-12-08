@@ -7,7 +7,7 @@ import {CardItems} from '../CardItems';
 import {DashboardCard} from '../DashboardCard';
 
 // reference: REQUIREMENTS.md FR-CARD-MED-1, FR-CARD-3, FR-CARD-4 · INTERFACES.md API-15 ·
-// REQUIREMENTS.md SCR-DASH-MED · REQUIREMENTS.md BUG-13, BUG-44 · a separate change (maintainer rulings)
+// REQUIREMENTS.md SCR-DASH-MED · REQUIREMENTS.md BUG-13, BUG-44 · the maintainer rulings
 
 /** R4 intents in plain words; `plan` has no label, and a code outside R4 is shown as sent. */
 const INTENT_WORDS: ReadonlyMap<string, string> = new Map([

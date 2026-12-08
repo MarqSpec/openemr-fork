@@ -472,8 +472,16 @@ is_leader_stale() {
     local -i leader_timeout="${LEADER_TIMEOUT:-300}"  # Default: 5 minutes
     local -i now
     now=$(date +%s)
-    local -i leader_mtime
-    leader_mtime=$(stat -c %Y "${leader_file}" 2>/dev/null || stat -f %m "${leader_file}" 2>/dev/null || echo 0)
+    # The file can change hands between the check above and this stat: the old
+    # leader removes it and another replica creates a new one. A stat that fails
+    # or gives no time then reads as fresh, so no takeover deletes a file that may
+    # be new and the noclobber create decides instead (#223). Only stat -c: the
+    # images are Alpine, and BusyBox and GNU stat read the BSD form -f as "file
+    # system", which prints a report for a file that exists, not its time.
+    local mtime
+    mtime=$(stat -c %Y "${leader_file}" 2>/dev/null) || mtime="${now}"
+    [[ "${mtime}" =~ ^[0-9]+$ ]] || mtime="${now}"
+    local -i leader_mtime="${mtime}"
     local -i age=$((now - leader_mtime))
 
     # Leader is stale if file is older than timeout

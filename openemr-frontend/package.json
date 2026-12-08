@@ -38,7 +38,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@usebruno/cli": "4.2.0",
     "@eslint/js": "^9.0.0",
     "@playwright/test": "1.63.0",
     "@resvg/resvg-js": "^2.6.2",
@@ -51,6 +50,7 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@usebruno/cli": "4.4.0",
     "@vitejs/plugin-react": "^6.1.1",
     "axe-core": "~4.13.0",
     "eslint": "^9.0.0",

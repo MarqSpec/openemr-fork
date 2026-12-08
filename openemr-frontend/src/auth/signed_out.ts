@@ -3,7 +3,7 @@ import type {Notice} from './notice';
 // Where the token handler sends the browser after sign-out, or after a sign-in it could not complete, with an
 // optional `reason` (query, or a short-lived cookie when OpenEMR end-session forbids a query on the registered URI —
 // BUG-5). Each known code maps to fixed text; anything else is the generic notice, so the value is never rendered.
-// a separate change (note 86739) · INTERFACES.md API-40, API-41, API-43
+// reference: INTERFACES.md API-40, API-41, API-43
 
 const SIGNED_OUT_PATH = /^\/signed-out\/?$/;
 

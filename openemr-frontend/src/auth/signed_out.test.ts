@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {isSignedOutPath, signedOutNotice} from './signed_out';
 
-// a separate change (note 86739) · INTERFACES.md API-40, API-41, API-43 · REQUIREMENTS.md FR-AUTH-3
+// reference: INTERFACES.md API-40, API-41, API-43 · REQUIREMENTS.md FR-AUTH-3
 
 const GENERIC = signedOutNotice('');
 

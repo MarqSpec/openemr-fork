@@ -238,7 +238,7 @@ describe('isInsideRepo', () => {
     expect(isInsideRepo(path.join(link, 'sub', 'new', 's'), repo)).toBe(true);
   });
 
-  // review of a separate change round 2: a link to a subfolder is not the root itself.
+  // From the review, round 2: a link to a subfolder is not the root itself.
   it('counts a path through a link into a subfolder of the repository as inside', ctx => {
     const link = path.join(base, 'sublink');
     try {
@@ -329,7 +329,7 @@ describe('isInsideRepo', () => {
     });
   });
 
-  // a separate change. run() refuses these first, so only a direct call reaches isInsideRepo's own guard.
+  // run() refuses these first, so only a direct call reaches isInsideRepo's own guard.
   describe('given a device-namespace path it cannot judge', () => {
     const GUID = '{0a1b2c3d-0000-4000-8000-000000000000}';
     const tripwire: PathProbe = {
@@ -656,7 +656,7 @@ describe('run', () => {
     }
   });
 
-  // review of a separate change round 3: only drive and UNC namespaced forms are understood; the rest are refused.
+  // From the review, round 3: only drive and UNC namespaced forms are understood; the rest are refused.
   const GUID = '{0a1b2c3d-0000-4000-8000-000000000000}';
   const DEVICE_PATHS = [
     String.raw`\\?\Volume` + GUID + String.raw`\tmp\s.txt`,

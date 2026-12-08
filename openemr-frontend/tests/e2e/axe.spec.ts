@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import {blockingViolations, waitForSettled} from './axe';
 
-// The shared axe helper itself (following a separate change): how it fails when the page never settles, and what a
+// The shared axe helper itself: how it fails when the page never settles, and what a
 // violation carries. Probe pages are set inline with `page.setContent`; nothing here loads the SPA.
 // reference: REQUIREMENTS.md NFR-A11Y-1, CONVENTIONS.md Rules
 

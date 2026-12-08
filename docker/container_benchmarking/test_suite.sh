@@ -886,8 +886,11 @@ EOF
 
     # Check that leader has authority (check logs for "docker-leader" or check if it created the completion marker)
     # The leader should have created the docker-completed marker
-    local leader_authority
-    if docker logs "${leader_name}" 2>&1 | grep -q "docker-leader\|AUTHORITY=yes\|this instance is the leader"; then
+    # A here-string, not `docker logs | grep -q`: grep -q exits on the first
+    # match, docker logs takes SIGPIPE, and pipefail turns a match into a miss.
+    local leader_authority leader_logs
+    leader_logs=$(docker logs "${leader_name}" 2>&1 || echo "")
+    if grep -q "docker-leader\|AUTHORITY=yes\|this instance is the leader" <<< "${leader_logs}"; then
         leader_authority="1"
     elif [[ "${completed_marker}" = "1" ]]; then
         # If completion marker exists, leader must have had authority
@@ -1163,9 +1166,12 @@ EOF
         return 0
     fi
 
-    # Check if XDebug is configured
-    local xdebug_configured
-    xdebug_configured=$(docker exec "${container_name}" php -m 2>/dev/null | grep -q xdebug && echo "1" || echo "0")
+    # Check if XDebug is configured. A here-string, not `php -m | grep -q`:
+    # grep -q exits on the first match, php takes SIGPIPE on the modules
+    # still to print, and pipefail turns a match into "XDebug configured: 0".
+    local xdebug_configured php_modules
+    php_modules=$(docker exec "${container_name}" php -m 2>/dev/null || echo "")
+    xdebug_configured=$(grep -q xdebug <<< "${php_modules}" && echo "1" || echo "0")
 
     # Check if opcache is disabled (XDebug and opcache are incompatible) - use correct php.ini path
     local php_ini_path

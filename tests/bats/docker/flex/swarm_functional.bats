@@ -156,3 +156,23 @@ teardown() {
     [[ $status -eq 0 ]]
     [[ $output == *"noop"* ]]
 }
+
+@test "is_leader_stale reads a leader file whose stat gives no time as live, not as a crash (#223)" {
+    # Deterministic stand-in for a file changing hands: it passes the -f check, then stat -c fails, and the BSD form
+    # stat -f would print a file-system report for the new file, not its time.
+    run bash -c '
+        source "'"${SWARM_LIB}"'"
+        export OE_ROOT="'"${TEST_ROOT}"'/openemr"
+        mkdir -p "${OE_ROOT}/sites"
+        echo 12345 > "${OE_ROOT}/sites/docker-leader"
+        stat() { [[ "$1" == -c ]] && return 1; printf "  File: \"%s\"\n" "${@: -1}"; }
+        if is_leader_stale; then echo STALE; else echo LIVE; fi
+        sleep() { :; }
+        AUTHORITY=
+        try_become_leader
+        echo "AUTHORITY=${AUTHORITY} leader=$(cat "${OE_ROOT}/sites/docker-leader")"
+    '
+    [[ $status -eq 0 ]]
+    [[ $output == *"LIVE"* ]]
+    [[ $output == *"AUTHORITY=no leader=12345"* ]]
+}

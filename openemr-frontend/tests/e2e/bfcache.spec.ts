@@ -6,7 +6,7 @@ import {CLINICIAN, stubRuntimeConfig, UNCONFIGURED} from './bff_stubs';
 // refuses it, so this spec runs only in the `bfcache` project (full Chromium, the switch dropped) against the built
 // app (`vite preview`: the dev server's HMR WebSocket would itself keep the page out of the cache). /bff/* is
 // stubbed for layout only (bff_stubs.ts has the rule); the token handler's own sign-out is the staging spec's.
-// a separate change (note 87776) · REQUIREMENTS.md FR-AUTH-3, NFR-SEC-1 · CONVENTIONS.md (Two tiers)
+// reference: REQUIREMENTS.md FR-AUTH-3, NFR-SEC-1 · CONVENTIONS.md (Two tiers)
 
 /** A synthetic patient's family name: what the open chart's header shows. */
 const PHI = 'Zzphi-Testperson';

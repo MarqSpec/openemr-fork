@@ -1,5 +1,5 @@
 // The build's own version (FR-UI-3). vite.config.ts injects both constants at build time: the version from
-// package.json, the commit from the build environment when it has one. A separate change (note 87776)
+// package.json, the commit from the build environment when it has one.
 
 declare const __APP_VERSION__: string;
 declare const __APP_COMMIT__: string;

@@ -6,7 +6,7 @@ import pkg from './package.json';
 import {precacheServiceWorker} from './src/pwa/precache_plugin';
 
 // The commit the build is from, when its environment says (Railway, GitHub Actions, or set by hand).
-// Only these names are read, so no other environment variable can reach the bundle. reference: FR-UI-3, a separate change
+// Only these names are read, so no other environment variable can reach the bundle. reference: FR-UI-3
 const COMMIT_VARIABLES = [
   'APP_COMMIT_SHA',
   'RAILWAY_GIT_COMMIT_SHA',

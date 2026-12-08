@@ -16,7 +16,7 @@ import {VISUALLY_HIDDEN} from './visually_hidden';
 import {TOUCH_TARGET} from '../theme/tokens';
 
 // reference: REQUIREMENTS.md FR-AUTH-4, NFR-SEC-3 · INTERFACES.md API-42, API-46 ·
-// REQUIREMENTS.md W-6, W-12c · a separate change (note 87130), a separate change
+// REQUIREMENTS.md W-6, W-12c
 
 /** The warning shows this long before sign-out (FR-AUTH-4). */
 export const WARNING_MS = 60 * 1000;

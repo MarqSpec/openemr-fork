@@ -40,7 +40,7 @@ const REVALIDATE = 'no-cache, max-age=0';
 /**
  * The page itself is never stored anywhere: once sign-out has changed a cookie, Chromium will not restore it from
  * its back/forward cache (`response-cache-control-no-store`), and a deploy is still picked up at once. Defence in
- * depth under the SPA's own `pageshow` reload. A separate change, FR-AUTH-3
+ * depth under the SPA's own `pageshow` reload. reference: FR-AUTH-3
  */
 const NO_STORE = 'no-store';
 
@@ -313,7 +313,7 @@ describe('given the PWA manifest and icons Vite copies from public/ (FR-PWA-1)',
     expect(response.body).not.toBe(INDEX_HTML);
   });
 
-  // a separate change (FR-PWA-2, FR-PWA-3) — the service worker the SPA build writes to its root.
+  // The service worker the SPA build writes to its root. reference: FR-PWA-2, FR-PWA-3
   it('when the service worker script is requested, then it is JavaScript that revalidates on every check, never immutable (guards a deploy the tablet never sees)', async () => {
     await writeFile(path.join(dist.dir, 'sw.js'), 'self.x = 1;');
     try {
@@ -519,7 +519,7 @@ describe('given any response the token handler sends (NFR-SEC-2, FR-BFF-6)', () 
 
 /**
  * A 4xx names what was wrong with the request — malformed, too large, not found — and never repeats any of it.
- * a separate change (from the review), REQUIREMENTS.md NFR-SEC-6
+ * reference: REQUIREMENTS.md NFR-SEC-6
  */
 describe('given a request the token handler refuses with a 4xx', () => {
   const PLANTED = 'SYNTHETIC-ECHO-SENTINEL-7731';

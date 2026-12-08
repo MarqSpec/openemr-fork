@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import {stubSignedOut} from './bff_stubs';
 
-// reference: REQUIREMENTS.md FR-UI-2, a separate change — selectors are roles and accessible names only
+// reference: REQUIREMENTS.md FR-UI-2. Selectors are roles and accessible names only
 
 test.describe('given the app shell', () => {
   test('when it loads, then the app bar shows the OpenEMR logo and name (guards a blank or unbranded shell)', async ({

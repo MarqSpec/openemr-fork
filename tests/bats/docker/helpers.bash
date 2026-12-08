@@ -144,7 +144,11 @@ upgrade_gate_setup() {
     for script in "${script_dir}"/upgrade/fsupgrade-*.sh; do
         n="${script##*/fsupgrade-}"
         n="${n%.sh}"
-        printf 'echo %s >> "%s"\n' "$n" "$UPGRADE_RAN" > "${FAKE_ROOT}/fsupgrade-${n}.sh"
+        # Each stand-in keeps its script's priorOpenemrVersion line, which
+        # data_version_marker reads (#156), and records that it ran.
+        { grep -m1 '^priorOpenemrVersion=' "$script" || true
+          printf 'echo %s >> "%s"\n' "$n" "$UPGRADE_RAN"
+        } > "${FAKE_ROOT}/fsupgrade-${n}.sh"
     done
     if tr -d '\r' < "${script_dir}/Dockerfile" |
         grep -qE '^COPY upgrade/docker-version /var/www/localhost/htdocs/openemr/docker-version$'; then
@@ -152,6 +156,8 @@ upgrade_gate_setup() {
     fi
     {
         extract_bash_function "${script_dir}/openemr.sh" upgrade_pending
+        extract_bash_function "${script_dir}/openemr.sh" marker_pending
+        extract_bash_function "${script_dir}/openemr.sh" data_version_marker
         extract_bash_function "${script_dir}/openemr.sh" start_leader_heartbeat
         extract_bash_function "${script_dir}/openemr.sh" stop_leader_heartbeat
         extract_bash_function "${script_dir}/openemr.sh" check_upgrade
@@ -168,7 +174,9 @@ upgrade_gate_setup() {
 
 # Runs the upgrade gate the way openemr.sh's step 3 does: set -euo pipefail, as
 # the leader, with is_configured answering <configured> (1 or 0). Prints
-# GATE_PASSED when check_upgrade returns without killing the script.
+# GATE_PASSED when check_upgrade returns without killing the script. The site's
+# database holds OpenEMR ${SITE_DATA_VERSION} (default 99.0.0, newer than every
+# fsupgrade); SITE_DATA_VERSION=unreadable makes site_data_version fail.
 # Usage: run_upgrade_gate <configured>
 run_upgrade_gate() {
     # shellcheck disable=SC2016  # expanded by the inner bash, not here
@@ -179,6 +187,10 @@ run_upgrade_gate() {
         OE_ROOT="$1"
         CONFIGURED="$2"
         is_configured() { echo "${CONFIGURED}"; }
+        site_data_version() {
+            [[ "${SITE_DATA_VERSION:-99.0.0}" != unreadable ]] || return 1
+            echo "${SITE_DATA_VERSION:-99.0.0}"
+        }
         wait_for_mysql() { :; }
         update_leader_heartbeat() { :; }
         source "$3"
@@ -188,7 +200,8 @@ run_upgrade_gate() {
 }
 
 # Writes SWARM_BOOT: one replica's openemr.sh steps 1, 3 and 12 under
-# SWARM_MODE=yes, on a configured site, with the wait loops' sleeps cut short. It
+# SWARM_MODE=yes, on a configured site (SWARM_CONFIGURED=0 for one that is not
+# yet), with the wait loops' sleeps cut short. It
 # prints BOOTED, its role and any heartbeat left running. A replica holds at the first line
 # until SWARM_GO exists, so several can start together. Run it after
 # upgrade_gate_setup.
@@ -205,7 +218,8 @@ until [[ -f "${SWARM_GO}" ]]; do sleep 0.01; done
 AUTHORITY=yes
 SWARM_MODE=yes
 OE_ROOT="${FAKE_OE_ROOT}"
-is_configured() { echo 1; }
+is_configured() { echo "\${SWARM_CONFIGURED:-1}"; }
+site_data_version() { echo "\${SITE_DATA_VERSION:-99.0.0}"; }
 wait_for_mysql() { :; }
 rsync() { :; }
 sleep() { command sleep 0.05; }

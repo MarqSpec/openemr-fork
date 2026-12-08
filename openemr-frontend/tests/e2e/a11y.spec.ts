@@ -4,7 +4,7 @@ import {blockingViolations} from './axe';
 import {CLINICIAN, stubSignedIn, stubSignedOut} from './bff_stubs';
 import {expectDrawnIn} from './theme_look';
 
-// reference: REQUIREMENTS.md NFR-A11Y-1, a separate change — WCAG 2.x A/AA, no serious or critical findings.
+// reference: REQUIREMENTS.md NFR-A11Y-1 · WCAG 2.x A/AA, no serious or critical findings.
 // Touch-target size is not axe's to prove: its target-size rule checks 24 px, not 48 dp. The 48 dp targets are
 // measured in the theme, account_menu, auto_logoff, patient_search and dashboard specs.
 // /bff/session is stubbed for layout only (bff_stubs.ts): it picks the screen, it is not under test.
